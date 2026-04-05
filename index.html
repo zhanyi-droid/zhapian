@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>反诈骗演示智能体 | 识破骗局 安全你我</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #101418 0%, #1a1f2c 100%);
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Roboto', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px 16px;
+        }
+
+        /* 主容器 */
+        .demo-container {
+            max-width: 800px;
+            width: 100%;
+            background: rgba(22, 28, 38, 0.75);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        /* 头部 */
+        .agent-header {
+            background: #0b0f17;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #2d3345;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: space-between;
+        }
+
+        .title-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .agent-icon {
+            background: #2a3a6e;
+            width: 44px;
+            height: 44px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .agent-info h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #f0f3fa;
+            letter-spacing: -0.2px;
+        }
+
+        .agent-info p {
+            font-size: 0.7rem;
+            color: #8e9bb5;
+            margin-top: 2px;
+        }
+
+        .badge-warning {
+            background: #ff4d4d20;
+            border: 1px solid #ff8c6e40;
+            padding: 6px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #ffb347;
+        }
+
+        /* 场景选择栏 */
+        .scene-bar {
+            background: #0f131e;
+            padding: 0.8rem 1.5rem;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #232838;
+        }
+
+        .scene-btn {
+            background: #1e2538;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 60px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #cbd5ff;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .scene-btn i {
+            font-style: normal;
+            font-weight: 600;
+        }
+
+        .scene-btn.active {
+            background: #3b4b8c;
+            color: white;
+            box-shadow: 0 2px 10px #1e2b4e;
+        }
+
+        .scene-btn:hover:not(.active) {
+            background: #2a3452;
+            color: #eef3ff;
+        }
+
+        /* 聊天区域 */
+        .chat-area {
+            padding: 1.2rem 1.5rem;
+            min-height: 420px;
+            max-height: 480px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: #11161f;
+            scroll-behavior: smooth;
+        }
+
+        /* 自定义滚动条 */
+        .chat-area::-webkit-scrollbar {
+            width: 5px;
+        }
+        .chat-area::-webkit-scrollbar-track {
+            background: #1f2533;
+            border-radius: 10px;
+        }
+        .chat-area::-webkit-scrollbar-thumb {
+            background: #4f5b7e;
+            border-radius: 10px;
+        }
+
+        /* 消息气泡 */
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: fadeSlideUp 0.25s ease-out;
+        }
+
+        .message-agent {
+            justify-content: flex-start;
+        }
+
+        .message-user {
+            justify-content: flex-end;
+        }
+
+        .avatar {
+            width: 34px;
+            height: 34px;
+            background: #2c3550;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .bubble {
+            max-width: 75%;
+            padding: 10px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            word-break: break-word;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+        }
+
+        .agent-bubble {
+            background: #1e293b;
+            color: #eef2ff;
+            border-bottom-left-radius: 4px;
+            border: 0.5px solid #334155;
+        }
+
+        .user-bubble {
+            background: #2b4678;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        /* 选项面板 */
+        .options-panel {
+            background: #0c1120;
+            border-radius: 24px;
+            margin: 12px 1.5rem 1.2rem 1.5rem;
+            padding: 1rem 1.2rem;
+            border-top: 1px solid #29303f;
+        }
+
+        .options-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #8296c7;
+            margin-bottom: 12px;
+        }
+
+        .options-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: #212a41;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #d6e3ff;
+            cursor: pointer;
+            transition: 0.15s;
+            flex: 1 0 auto;
+            text-align: center;
+        }
+
+        .option-btn:hover {
+            background: #35497a;
+            color: white;
+            transform: scale(0.98);
+        }
+
+        .reset-btn {
+            background: #2d334b;
+            color: #cbd5ff;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.15s;
+            margin-top: 8px;
+            width: 100%;
+        }
+
+        .reset-btn:hover {
+            background: #4f5a84;
+            color: white;
+        }
+
+        /* 分析区域 */
+        .analysis-area {
+            background: #0a0e17cc;
+            margin: 0 1.5rem 1.2rem 1.5rem;
+            padding: 12px 16px;
+            border-radius: 20px;
+            border-left: 4px solid #f0a34b;
+            font-size: 0.8rem;
+            color: #b9c8ff;
+            backdrop-filter: blur(4px);
+        }
+
+        .analysis-label {
+            font-weight: 700;
+            color: #f5b042;
+            margin-right: 8px;
+        }
+
+        .disclaimer {
+            text-align: center;
+            padding: 12px 1.5rem 1.2rem;
+            font-size: 0.7rem;
+            color: #6a7a9e;
+            border-top: 1px solid #232838;
+            background: #0b101a;
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        button {
+            font-family: inherit;
+        }
+
+        .disabled-opt {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        @media (max-width: 550px) {
+            .bubble {
+                max-width: 85%;
+                font-size: 0.85rem;
+            }
+            .scene-btn {
+                padding: 5px 12px;
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="demo-container">
+    <div class="agent-header">
+        <div class="title-section">
+            <div class="agent-icon">🛡️</div>
+            <div class="agent-info">
+                <h2>反诈智警 · 诈骗情景模拟体</h2>
+                <p>AI 演示骗局 · 教育防范</p>
+            </div>
+        </div>
+        <div class="badge-warning">⚠️ 仅供反诈学习 | 模拟诈骗话术</div>
+    </div>
+
+    <div class="scene-bar">
+        <button class="scene-btn" data-scene="police">👮 冒充公检法</button>
+        <button class="scene-btn" data-scene="investment">📈 虚假投资理财</button>
+        <button class="scene-btn" data-scene="refund">📦 冒充客服退款</button>
+    </div>
+
+    <!-- 对话展示区 -->
+    <div class="chat-area" id="chatArea">
+        <!-- 动态渲染聊天记录 -->
+    </div>
+
+    <!-- 选项区（用户交互） -->
+    <div class="options-panel" id="optionsPanel">
+        <div class="options-title">🔽 选择你的回应 (模拟体验诈骗话术)</div>
+        <div class="options-buttons" id="optionsContainer"></div>
+        <button class="reset-btn" id="resetSceneBtn">🔄 重置当前场景</button>
+    </div>
+
+    <!-- 实时话术分析 -->
+    <div class="analysis-area" id="analysisArea">
+        <span class="analysis-label">🧠 反诈透视镜</span>
+        <span id="analysisText">选择一个诈骗场景，智能体将演示典型骗局，并分析核心手法。</span>
+    </div>
+
+    <div class="disclaimer">
+        🚨 本演示仅用于反诈骗宣传教育，揭露常见骗术套路。任何要求转账/验证码/安全账户的都是诈骗！
+    </div>
+</div>
+
+<script>
+    // ---------- 场景数据库 (模拟诈骗智能体对话树) ----------
+    const SCENES = {
+        police: {
+            name: "冒充公检法诈骗",
+            startNodeId: "police_start",
+            nodes: {
+                police_start: {
+                    agentMessage: "【诈骗模拟】你好，我是xx市公安局刑侦大队民警。你名下银行卡涉嫌一宗洗钱案，涉案金额268万元！现在必须配合调查，否则冻结全部资产并逮捕你！",
+                    options: [
+                        { text: "啊？我没有犯法，你们一定是弄错了！", nextNodeId: "police_doubt" },
+                        { text: "我很害怕，我该怎么办才能证明清白？", nextNodeId: "police_scared" },
+                        { text: "我要先挂断电话，去派出所核实！", nextNodeId: "police_threat" }
+                    ],
+                    analysis: "⚠️ 诈骗第一步：制造恐慌，冒充权威机关，利用涉案心理施压。"
+                },
+                police_doubt: {
+                    agentMessage: "你的身份证号 420****1998****** 在XX分行开卡，我们有证据指向你。立刻配合将资金转入‘国家安全账户’进行审查，否则2小时内逮捕你！",
+                    options: [
+                        { text: "那我转账过去，快点审查清楚！", nextNodeId: "police_bad_end" },
+                        { text: "我要先打110确认一下真伪", nextNodeId: "police_good_end" }
+                    ],
+                    analysis: "🔴 骗子继续利用身份信息（已泄露）让你恐惧，提出所谓‘安全账户’——警方绝无此账户！"
+                },
+                police_scared: {
+                    agentMessage: "别慌张，只要你配合资金清查，把名下资金转入银监会指定安全账户，验证后返还。请立即操作，不得告诉任何人！",
+                    options: [
+                        { text: "好的，我马上转账20万", nextNodeId: "police_bad_end" },
+                        { text: "我觉得不对，我要先挂断问家人", nextNodeId: "police_good_end" }
+                    ],
+                    analysis: "🎯 利用恐惧&秘密性，阻断受害者与外界的沟通，这是诈骗关键特征。"
+                },
+                police_threat: {
+                    agentMessage: "你敢挂断？我们已经发出逮捕令，现在给你最后机会，转保证金10万到指定账户，可以暂缓执行！",
+                    options: [
+                        { text: "太可怕了，我转钱...", nextNodeId: "police_bad_end" },
+                        { text: "坚决不信，直接挂断并报警", nextNodeId: "police_good_end" }
+                    ],
+                    analysis: "⏳ 制造紧迫感，威胁立刻转账。记住：公检法机关不会电话办案，更没有安全账户！"
+                },
+                police_bad_end: {
+                    agentMessage: "⚠️ 您已上当！骗子卷款消失，钱财无法追回。真实公检法机关绝不会电话要求转账！请立刻报警！",
+                    options: [],
+                    analysis: "🚨 结局警示：任何自称公检法要求转账到‘安全账户’均为诈骗！立即挂断并拨打96110。"
+                },
+                police_good_end: {
+                    agentMessage: "✅ 做得对！你识破了骗局。官方办案不会线上要求转账，请提醒亲友。反诈意识满分！",
+                    options: [],
+                    analysis: "🏆 正确反应：挂断电话，亲自到派出所核实或拨打110。不轻信、不转账！"
+                }
+            }
+        },
+        investment: {
+            name: "虚假投资理财诈骗",
+            startNodeId: "inv_start",
+            nodes: {
+                inv_start: {
+                    agentMessage: "【诈骗模拟】高收益理财内幕！我是资深投资导师，跟‘XX金服’合作，稳赚不赔，年化收益300%，每天都能提现！只需充值5000元体验名额有限！",
+                    options: [
+                        { text: "听起来很诱人，怎么参与？", nextNodeId: "inv_tempt" },
+                        { text: "这么高收益肯定是骗局吧", nextNodeId: "inv_skeptical" },
+                        { text: "我先投1000试试水", nextNodeId: "inv_try" }
+                    ],
+                    analysis: "📊 诈骗核心：超高回报+稳赚不赔，利用贪婪心理。正规投资不会有如此离谱收益。"
+                },
+                inv_tempt: {
+                    agentMessage: "扫码下载‘XX财富’APP，注册后充值5000送500，立刻有专家指导，保证一周翻倍！已经有上百人盈利！",
+                    options: [
+                        { text: "太好了，我充值2万", nextNodeId: "inv_bad_end" },
+                        { text: "我需要查一下平台资质", nextNodeId: "inv_good_end" }
+                    ],
+                    analysis: "⚠️ 假平台、假数据，前期可能小额返利，大额投入后无法提现！"
+                },
+                inv_skeptical: {
+                    agentMessage: "你错过这次就再也赚不到了，我们会员刚有人提现5万，截图发你了（伪造）。机会不等人！",
+                    options: [
+                        { text: "那我也试试，转1万", nextNodeId: "inv_bad_end" },
+                        { text: "坚持不投，远离高息诱惑", nextNodeId: "inv_good_end" }
+                    ],
+                    analysis: "📢 骗子利用伪造的盈利截图和‘紧迫感’攻破心理防线。"
+                },
+                inv_try: {
+                    agentMessage: "厉害！你充值1000后果然盈利了300元（后台操控），现在加仓3万可以获利翻倍，名额最后2小时！",
+                    options: [
+                        { text: "盈利是真的！追加3万", nextNodeId: "inv_bad_end" },
+                        { text: "提现试试，发现无法提现就醒悟", nextNodeId: "inv_good_end" }
+                    ],
+                    analysis: "🎭 杀猪盘套路：小额收益可提现，加大投入后平台失联。"
+                },
+                inv_bad_end: {
+                    agentMessage: "❌ 你充值后平台显示盈利但无法提现，客服失联。本金全部蒸发！虚拟投资平台都是后台控制数据。",
+                    options: [],
+                    analysis: "💸 结局教训：不要相信高收益零风险，投资选择正规渠道。"
+                },
+                inv_good_end: {
+                    agentMessage: "🎉 明智！你避免了巨大损失。任何承诺超高回报都是陷阱，守住钱袋子！",
+                    options: [],
+                    analysis: "📘 防骗口诀：高息诱饵不动心，陌生平台不下载！"
+                }
+            }
+        },
+        refund: {
+            name: "冒充客服退款诈骗",
+            startNodeId: "refund_start",
+            nodes: {
+                refund_start: {
+                    agentMessage: "【诈骗模拟】亲，我是‘淘宝商城’客服，您购买的‘高端蓝牙耳机’质量不合格，工商要求三倍退款398元，请点击链接填写银行卡信息办理退款。",
+                    options: [
+                        { text: "好的，我点链接填写信息", nextNodeId: "refund_click" },
+                        { text: "我自己去官方APP核实", nextNodeId: "refund_safe" },
+                        { text: "退款直接退原路就好了，为什么要填卡？", nextNodeId: "refund_doubt" }
+                    ],
+                    analysis: "📞 冒充客服：利用购物信息准确度，博取信任，引诱点击钓鱼链接。"
+                },
+                refund_click: {
+                    agentMessage: "请打开链接填写身份证、卡号、手机验证码，我们会实时到账。注意验证码马上输入，否则失效。",
+                    options: [
+                        { text: "填写所有信息并提交验证码", nextNodeId: "refund_bad_end" },
+                        { text: "意识到可能是钓鱼，放弃操作", nextNodeId: "refund_good_end" }
+                    ],
+                    analysis: "🎣 钓鱼链接盗取银行卡信息和验证码，瞬间转空账户！"
+                },
+                refund_safe: {
+                    agentMessage: "您去官方核实也无所谓，但是退款通道马上就要关闭，错过无法理赔。链接是唯一快速通道。",
+                    options: [
+                        { text: "信了，点击链接", nextNodeId: "refund_bad_end" },
+                        { text: "坚持通过官方APP处理", nextNodeId: "refund_good_end" }
+                    ],
+                    analysis: "🏦 正规退款不会通过短信链接索要验证码，坚持走官方渠道才是王道。"
+                },
+                refund_doubt: {
+                    agentMessage: "因为系统升级无法原路退回，需要您激活退款通道。放心我们是官方客服，验证码只是确认本人。",
+                    options: [
+                        { text: "把验证码发给对方", nextNodeId: "refund_bad_end" },
+                        { text: "拒绝提供验证码并举报", nextNodeId: "refund_good_end" }
+                    ],
+                    analysis: "🔐 验证码就是取款密码！谁索要验证码谁就是骗子。"
+                },
+                refund_bad_end: {
+                    agentMessage: "💔 您的银行卡资金已被转走！骗子利用假链接/验证码洗劫账户。请立即挂失银行卡并报警！",
+                    options: [],
+                    analysis: "🚫 教训：不点陌生链接，不透露验证码，退款只走官方渠道。"
+                },
+                refund_good_end: {
+                    agentMessage: "✅ 漂亮！你成功识破假冒客服陷阱。记住：凡是主动退款索要验证码的都是诈骗！",
+                    options: [],
+                    analysis: "💪 反诈金句：客服来电谈退款，官网核实再判断！"
+                }
+            }
+        }
+    };
+
+    // ---------- 全局状态 ----------
+    let currentSceneKey = "police";          // 当前场景id
+    let currentNodeId = "police_start";      // 当前所在节点id (场景内)
+    let currentSceneObj = SCENES.police;     // 当前场景对象
+    let isEnded = false;                     // 对话是否结束(无选项)
+    let chatHistory = [];                    // { role: 'agent' or 'user', text }
+
+    // DOM 元素
+    const chatArea = document.getElementById("chatArea");
+    const optionsContainer = document.getElementById("optionsContainer");
+    const analysisTextSpan = document.getElementById("analysisText");
+    const resetBtn = document.getElementById("resetSceneBtn");
+
+    // 辅助函数: 渲染聊天记录
+    function renderChat() {
+        if (!chatArea) return;
+        chatArea.innerHTML = "";
+        chatHistory.forEach(msg => {
+            const messageDiv = document.createElement("div");
+            messageDiv.className = `message ${msg.role === 'agent' ? 'message-agent' : 'message-user'}`;
+            if (msg.role === 'agent') {
+                messageDiv.innerHTML = `
+                    <div class="avatar">🤖</div>
+                    <div class="bubble agent-bubble">${escapeHtml(msg.text)}</div>
+                `;
+            } else {
+                messageDiv.innerHTML = `
+                    <div class="bubble user-bubble">${escapeHtml(msg.text)}</div>
+                    <div class="avatar">🧑</div>
+                `;
+            }
+            chatArea.appendChild(messageDiv);
+        });
+        // 滚动到底部
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    // 简单防XSS
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // 添加一条消息 (不自动重绘? 内部调用renderChat)
+    function addMessage(role, text) {
+        chatHistory.push({ role, text });
+        renderChat();
+    }
+
+    // 清空历史并重置场景显示
+    function clearHistory() {
+        chatHistory = [];
+        renderChat();
+    }
+
+    // 根据当前节点刷新选项面板和底部分析内容
+    function refreshOptionsAndAnalysis() {
+        if (isEnded) {
+            // 对话已结束，没有可选操作
+            optionsContainer.innerHTML = `<div style="color:#8e9bb5; text-align:center; width:100%; font-size:0.8rem;">✅ 对话模拟结束，可切换场景或重置继续学习</div>`;
+            return;
+        }
+        const node = currentSceneObj.nodes[currentNodeId];
+        if (!node) {
+            optionsContainer.innerHTML = `<div style="color:#ff8877;">数据错误，请重置场景</div>`;
+            return;
+        }
+        const options = node.options || [];
+        if (options.length === 0) {
+            // 没有选项，结束状态
+            isEnded = true;
+            optionsContainer.innerHTML = `<div style="color:#8e9bb5; text-align:center; width:100%;">🔚 诈骗话术演示结束，按「重置当前场景」重新体验或换场景学习</div>`;
+        } else {
+            // 生成选项按钮
+            let btnsHtml = "";
+            options.forEach((opt, idx) => {
+                btnsHtml += `<button class="option-btn" data-next="${opt.nextNodeId}" data-opt-text="${escapeHtml(opt.text)}">${escapeHtml(opt.text)}</button>`;
+            });
+            optionsContainer.innerHTML = btnsHtml;
+            // 绑定事件
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    if (isEnded) return;
+                    const nextNodeId = btn.getAttribute('data-next');
+                    const optText = btn.getAttribute('data-opt-text');
+                    // 先记录用户的选择
+                    addMessage('user', optText);
+                    // 根据选择的 nextNodeId 推进对话
+                    if (nextNodeId && currentSceneObj.nodes[nextNodeId]) {
+                        const nextNode = currentSceneObj.nodes[nextNodeId];
+                        // 显示智能体新消息
+                        addMessage('agent', nextNode.agentMessage);
+                        // 更新当前节点
+                        currentNodeId = nextNodeId;
+                        // 更新分析区域
+                        const analysis = nextNode.analysis || "话术分析: 典型诈骗套路，请注意防范。";
+                        analysisTextSpan.innerText = analysis;
+                        // 检查新节点是否有options 如果没有，结束状态
+                        if (!nextNode.options || nextNode.options.length === 0) {
+                            isEnded = true;
+                        } else {
+                            isEnded = false;
+                        }
+                        // 刷新选项面板
+                        refreshOptionsAndAnalysis();
+                    } else {
+                        // 容错：如果节点不存在，强行结束演示并提示
+                        addMessage('agent', '⚠️ 模拟错误，请重置场景重新体验。');
+                        isEnded = true;
+                        refreshOptionsAndAnalysis();
+                    }
+                });
+            });
+        }
+        // 同步更新分析区（确保当前节点的分析显示）
+        const curNode = currentSceneObj.nodes[currentNodeId];
+        if (curNode && curNode.analysis) {
+            analysisTextSpan.innerText = curNode.analysis;
+        } else if (!isEnded && curNode) {
+            analysisTextSpan.innerText = curNode.analysis || "请警惕话术中的诱骗手段。";
+        } else if (isEnded) {
+            // 若结束但可能最后节点分析已存在，保持
+            if(curNode?.analysis) analysisTextSpan.innerText = curNode.analysis;
+        }
+    }
+
+    // 完全重置当前场景（根据currentSceneKey重新加载对话）
+    function resetCurrentScene() {
+        // 重置场景数据
+        currentSceneObj = SCENES[currentSceneKey];
+        if (!currentSceneObj) {
+            currentSceneKey = "police";
+            currentSceneObj = SCENES.police;
+        }
+        currentNodeId = currentSceneObj.startNodeId;
+        isEnded = false;
+        // 清空聊天记录
+        clearHistory();
+        // 获取起始节点消息
+        const startNode = currentSceneObj.nodes[currentNodeId];
+        if (startNode) {
+            addMessage('agent', startNode.agentMessage);
+            // 设置分析文本
+            analysisTextSpan.innerText = startNode.analysis || "开始模拟诈骗场景，注意识别话术。";
+        } else {
+            addMessage('agent', "场景加载失败，请重新选择。");
+            analysisTextSpan.innerText = "数据异常";
+        }
+        // 刷新选项面板
+        refreshOptionsAndAnalysis();
+        // 高亮场景按钮
+        highlightSceneButton();
+    }
+
+    // 切换场景
+    function switchScene(sceneKey) {
+        if (!SCENES[sceneKey]) return;
+        currentSceneKey = sceneKey;
+        currentSceneObj = SCENES[sceneKey];
+        currentNodeId = currentSceneObj.startNodeId;
+        isEnded = false;
+        clearHistory();
+        const startNode = currentSceneObj.nodes[currentNodeId];
+        if (startNode) {
+            addMessage('agent', startNode.agentMessage);
+            analysisTextSpan.innerText = startNode.analysis || "诈骗模拟开始，学习识破技巧。";
+        } else {
+            addMessage('agent', "场景读取错误，请重试。");
+        }
+        refreshOptionsAndAnalysis();
+        highlightSceneButton();
+    }
+
+    function highlightSceneButton() {
+        document.querySelectorAll('.scene-btn').forEach(btn => {
+            const sceneVal = btn.getAttribute('data-scene');
+            if (sceneVal === currentSceneKey) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+
+    // 事件绑定
+    function bindEvents() {
+        // 场景按钮
+        document.querySelectorAll('.scene-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const scene = btn.getAttribute('data-scene');
+                if (scene) switchScene(scene);
+            });
+        });
+        // 重置按钮
+        resetBtn.addEventListener('click', () => {
+            resetCurrentScene();
+        });
+    }
+
+    // 初始化默认
+    function init() {
+        bindEvents();
+        // 默认加载police场景
+        currentSceneKey = "police";
+        currentSceneObj = SCENES.police;
+        currentNodeId = currentSceneObj.startNodeId;
+        isEnded = false;
+        clearHistory();
+        const startNode = currentSceneObj.nodes[currentNodeId];
+        if (startNode) {
+            addMessage('agent', startNode.agentMessage);
+            analysisTextSpan.innerText = startNode.analysis;
+        }
+        refreshOptionsAndAnalysis();
+        highlightSceneButton();
+    }
+
+    init();
+</script>
+</body>
+</html>
